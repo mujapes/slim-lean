@@ -3,7 +3,7 @@
 # v1: the grind/bv_decide/vcgen/try/library-search tactic cluster + cadical.
 set -e
 cd "$1/src"
-DROP="Lean/Meta/Tactic/BVDecide Lean/Elab/Tactic/BVDecide Lean/Cadical"
+DROP="Lean/Elab/Tactic/Grind/BVDecide Lean/Elab/Tactic/Grind/BVDecide.lean"
 for d in $DROP; do
   rm -rf "$d" "$d.lean"
   mod=$(echo "$d" | tr / .)
