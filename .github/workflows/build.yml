@@ -1,0 +1,30 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: lean4 v4.36.0
+        run: git clone -q --depth 1 --branch v4.36.0 https://github.com/leanprover/lean4 lean4
+      - name: strip
+        run: ./strip.sh lean4
+      - name: deps
+        run: sudo apt-get update -q && sudo apt-get install -y -q cmake ccache libuv1-dev libgmp-dev clang lld
+      - name: build
+        run: |
+          cd lean4 && mkdir -p build && cd build
+          cmake .. --preset release -B . 2>&1 | tail -5
+          (time make -C . stage1 -j$(nproc)) > ../../build.log 2>&1 || echo FAILED >> ../../build.log
+      - name: report
+        if: always()
+        run: |
+          grep -n "error" build.log | head -60 || true
+          tail -30 build.log
+          find lean4/build -name 'libleanshared*.so' -exec ls -la {} \; || true
+          du -sh lean4/build/release/stage1/lib/lean 2>/dev/null || true
+          grep -q FAILED build.log && exit 1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: build-log, path: build.log }
